@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="QuanLyCafe UI Test Suite" parallel="false">
+  <listeners>
+    <listener class-name="com.cafe.ui.listeners.UiTestListener"/>
+  </listeners>
+  <test name="Login and product UI">
+    <classes>
+      <class name="com.cafe.ui.tests.LoginTest"/>
+      <class name="com.cafe.ui.tests.RegisterTest"/>
+      <class name="com.cafe.ui.tests.CrudTest"/>
+    </classes>
+  </test>
+</suite>

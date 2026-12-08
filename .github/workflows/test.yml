@@ -1,34 +1,71 @@
-name: CI Automation Test
+name: Cafe test suite
 
 on:
   push:
-    branches: [ main, master ]
   pull_request:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
-  test:
+  unit-tests:
+    name: JUnit 5 and package
     runs-on: ubuntu-latest
-
     steps:
-    - name: Checkout Code
-      uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    - name: Set up JDK 17
-      uses: actions/setup-java@v4
-      with:
-        java-version: '17'
-        distribution: 'temurin'
-        cache: maven
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
 
-    - name: Run Tests
-      run: mvn clean test
+      - name: Run unit tests and package WAR
+        run: mvn -B -ntp clean package
 
-    - name: Upload Test Report
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: test-reports
-        path: target/surefire-reports/
+      - name: Upload unit test report and WAR
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: |
+            target/surefire-reports/**
+            target/QuanLyCafe.war
+          if-no-files-found: warn
 
+  ui-smoke:
+    name: Selenium smoke tests
+    if: ${{ vars.CAFE_TEST_BASE_URL != '' }}
+    runs-on: ubuntu-latest
+    env:
+      CAFE_TEST_BASE_URL: ${{ vars.CAFE_TEST_BASE_URL }}
+      CAFE_TEST_USER: ${{ secrets.CAFE_TEST_USER }}
+      CAFE_TEST_PASSWORD: ${{ secrets.CAFE_TEST_PASSWORD }}
+      CAFE_TEST_ALLOW_WRITES: ${{ vars.CAFE_TEST_ALLOW_WRITES }}
+      CI: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Run Selenium smoke group
+        run: mvn -Pui-tests -B -ntp test -Dgroups=smoke -Dheadless=true
+
+      - name: Upload UI reports and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results
+          path: |
+            target/surefire-reports/**
+            target/screenshots/**
+          if-no-files-found: warn
